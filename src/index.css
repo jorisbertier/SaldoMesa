@@ -1,0 +1,158 @@
+@import 'tailwindcss';
+@import '@fontsource-variable/inter';
+
+:root {
+  color-scheme: light;
+  --canvas: #ffffff;
+  --surface: #ffffff;
+  --sunken: #f3f3f3;
+  --ink: #111111;
+  --muted: #6b6b6b;
+  --line: #e4e4e4;
+  --brand: #111111;
+  --brand-hover: #333333;
+  --on-brand: #ffffff;
+  --hero: #f1f1f1;
+  --income: #12805c;
+  --income-soft: #e4f3ec;
+  --expense: #d13c3c;
+  --expense-soft: #fceaea;
+  --danger: #c0271d;
+  --danger-soft: #fbeae8;
+  --card-shadow: 0 0 0 1px rgb(0 0 0 / 0.05), 0 6px 20px rgb(0 0 0 / 0.07);
+}
+
+@theme inline {
+  --color-canvas: var(--canvas);
+  --color-surface: var(--surface);
+  --color-sunken: var(--sunken);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-line: var(--line);
+  --color-brand: var(--brand);
+  --color-brand-hover: var(--brand-hover);
+  --color-on-brand: var(--on-brand);
+  --color-hero: var(--hero);
+  --color-income: var(--income);
+  --color-income-soft: var(--income-soft);
+  --color-expense: var(--expense);
+  --color-expense-soft: var(--expense-soft);
+  --color-danger: var(--danger);
+  --color-danger-soft: var(--danger-soft);
+  --font-sans: 'Inter Variable', system-ui, sans-serif;
+  --shadow-card: var(--card-shadow);
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@layer base {
+  body {
+    @apply bg-canvas font-sans text-ink antialiased;
+  }
+  button:not(:disabled),
+  [role='button'] {
+    cursor: pointer;
+  }
+  :focus-visible {
+    outline: 2px solid var(--brand);
+    outline-offset: 2px;
+  }
+}
+
+/* Hides the scrollbar of the swipeable welcome slides. */
+@utility scrollbar-none {
+  scrollbar-width: none;
+  /* Safari before 18.2 */
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+/* Bottom sheet on phones, centered modal from `sm` up. */
+.sheet {
+  position: fixed;
+  inset: auto 0 0;
+  margin: 0;
+  width: 100%;
+  max-width: none;
+  max-height: 94dvh;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border-radius: 2rem 2rem 0 0;
+  background: var(--surface);
+  color: var(--ink);
+  transform: translateY(100%);
+  transition:
+    transform 320ms var(--ease-out),
+    opacity 200ms,
+    overlay 320ms allow-discrete,
+    display 320ms allow-discrete;
+}
+.sheet[open] {
+  transform: none;
+}
+.sheet::backdrop {
+  background: rgb(0 0 0 / 0.4);
+  opacity: 0;
+  transition:
+    opacity 240ms,
+    overlay 320ms allow-discrete,
+    display 320ms allow-discrete;
+}
+.sheet[open]::backdrop {
+  opacity: 1;
+}
+@starting-style {
+  .sheet[open] {
+    transform: translateY(100%);
+  }
+  .sheet[open]::backdrop {
+    opacity: 0;
+  }
+}
+@media (min-width: 40rem) {
+  .sheet {
+    inset: 0;
+    margin: auto;
+    height: fit-content;
+    max-width: 30rem;
+    border-radius: 2rem;
+    opacity: 0;
+    transform: translateY(16px);
+  }
+  .sheet[open] {
+    opacity: 1;
+  }
+  @starting-style {
+    .sheet[open] {
+      opacity: 0;
+      transform: translateY(16px);
+    }
+  }
+}
+
+/* Draws line charts from left to right. */
+@keyframes chart-reveal {
+  from {
+    clip-path: inset(-10% 100% -10% 0);
+  }
+  to {
+    clip-path: inset(-10% 0 -10% 0);
+  }
+}
+
+@keyframes toast-in {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after,
+  ::backdrop {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}

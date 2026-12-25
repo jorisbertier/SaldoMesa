@@ -1,0 +1,136 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isSignedInAs(uid) {
+      return request.auth != null && request.auth.uid == uid;
+    }
+
+    function isText(value, max) {
+      return value is string && value.size() > 0 && value.size() <= max;
+    }
+
+    // Which restaurant the account opens. It grants nothing: access is decided
+    // by the restaurant's members.
+    match /users/{uid} {
+      allow read: if isSignedInAs(uid);
+      allow create, update: if isSignedInAs(uid)
+        && request.resource.data.keys().hasOnly(['restaurantId'])
+        && isText(request.resource.data.restaurantId, 128);
+    }
+
+    // Single-use invitations. Knowing the random code is what allows reading one.
+    match /invites/{code} {
+      function isRedeemed() {
+        let member = /databases/$(database)/documents/restaurants/$(resource.data.restaurantId)/members/$(request.auth.uid);
+        return existsAfter(member) && getAfter(member).data.get('inviteCode', '') == code;
+      }
+
+      allow get: if true;
+      allow list: if isSignedInAs(resource.data.restaurantId);
+      allow create: if isSignedInAs(request.resource.data.restaurantId)
+        && code.matches('^[a-z0-9]{24}$')
+        && request.resource.data.keys().hasOnly(['restaurantId', 'restaurantName', 'expiresAt'])
+        && isText(request.resource.data.restaurantName, 80)
+        && request.resource.data.expiresAt is timestamp
+        && request.resource.data.expiresAt <= request.time + duration.value(8, 'd');
+      allow delete: if isSignedInAs(resource.data.restaurantId)
+        || (request.auth != null && isRedeemed());
+    }
+
+    // A restaurant is stored under the uid of its owner. Partners are members.
+    match /restaurants/{ownerId} {
+      function isOwner() {
+        return isSignedInAs(ownerId);
+      }
+
+      function isMember() {
+        return isOwner()
+          || (request.auth != null
+            && exists(/databases/$(database)/documents/restaurants/$(ownerId)/members/$(request.auth.uid)));
+      }
+
+      function isValidRestaurant(data) {
+        return data.keys().hasOnly(['name']) && isText(data.name, 80);
+      }
+
+      function isValidTransaction(data) {
+        return data.keys().hasAll(['type', 'amountCents', 'category', 'paymentMethod', 'date', 'note', 'createdAt'])
+          && data.keys().hasOnly(['type', 'title', 'amountCents', 'category', 'paymentMethod', 'date', 'note', 'createdAt',
+            'createdBy', 'createdByName', 'updatedBy', 'updatedByName'])
+          && data.type in ['income', 'expense']
+          // Optional: transactions saved before titles existed do not have one.
+          && data.get('title', '') is string
+          && data.get('title', '').size() <= 80
+          && data.amountCents is int
+          && data.amountCents > 0
+          && data.amountCents <= 10000000000
+          && isText(data.category, 40)
+          && data.paymentMethod in ['cash', 'qr', 'card', 'transfer']
+          && data.date is string
+          && data.date.matches('^[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$')
+          && data.note is string
+          && data.note.size() <= 200
+          && data.createdAt is timestamp
+          && isOptionalText(data, 'createdBy', 128)
+          && isOptionalText(data, 'createdByName', 81)
+          && isOptionalText(data, 'updatedBy', 128)
+          && isOptionalText(data, 'updatedByName', 81);
+      }
+
+      function isOptionalText(data, key, max) {
+        return data.get(key, '') is string && data.get(key, '').size() <= max;
+      }
+
+      allow read: if isMember();
+      allow create, update: if isOwner() && isValidRestaurant(request.resource.data);
+
+      match /members/{memberId} {
+        function isValidMember(data) {
+          return data.keys().hasOnly(['firstName', 'lastName', 'inviteCode'])
+            && isText(data.firstName, 40)
+            && isText(data.lastName, 40);
+        }
+
+        // The invite must be valid now, and used up by this same write.
+        function hasInvite(code) {
+          let path = /databases/$(database)/documents/invites/$(code);
+          let invite = get(path).data;
+          return invite.restaurantId == ownerId
+            && invite.expiresAt > request.time
+            && !existsAfter(path);
+        }
+
+        // People can always check whether they still belong.
+        allow get: if isSignedInAs(memberId) || isMember();
+        allow list: if isMember();
+        allow create: if isSignedInAs(memberId)
+          && isValidMember(request.resource.data)
+          && (isOwner() || hasInvite(request.resource.data.inviteCode));
+        allow update: if isSignedInAs(memberId)
+          && isValidMember(request.resource.data)
+          && request.resource.data.get('inviteCode', '') == resource.data.get('inviteCode', '');
+        allow delete: if memberId != ownerId && (isOwner() || isSignedInAs(memberId));
+      }
+
+      match /transactions/{transactionId} {
+        function isUnchanged(key) {
+          return request.resource.data.get(key, null) == resource.data.get(key, null);
+        }
+
+        allow read: if isMember();
+        // The owner may restore a deleted transaction with its original author.
+        allow create: if isValidTransaction(request.resource.data)
+          && (isOwner()
+            || (isMember() && request.resource.data.get('createdBy', '') == request.auth.uid));
+        allow update: if isMember()
+          && isValidTransaction(request.resource.data)
+          && request.resource.data.get('updatedBy', '') == request.auth.uid
+          && isUnchanged('createdBy')
+          && isUnchanged('createdByName')
+          && isUnchanged('createdAt');
+        allow delete: if isOwner();
+      }
+    }
+  }
+}

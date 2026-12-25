@@ -1,0 +1,73 @@
+import {
+  ArrowsLeftRightIcon,
+  BankIcon,
+  CarrotIcon,
+  ConfettiIcon,
+  CreditCardIcon,
+  DotsThreeCircleIcon,
+  FlameIcon,
+  ForkKnifeIcon,
+  HandbagIcon,
+  LightbulbIcon,
+  MegaphoneIcon,
+  MoneyIcon,
+  MopedIcon,
+  PercentIcon,
+  QrCodeIcon,
+  StorefrontIcon,
+  UsersIcon,
+  WineIcon,
+  WrenchIcon,
+  type Icon,
+} from '@phosphor-icons/react'
+import type { PaymentMethod, TransactionType } from './types'
+
+interface CatalogItem<Id extends string = string> {
+  id: Id
+  label: string
+  icon: Icon
+}
+
+// Ids are stored in Firestore: labels may change, ids must not.
+export const CATEGORIES: Record<TransactionType, CatalogItem[]> = {
+  income: [
+    { id: 'dine_in', label: 'Ventas en mesa', icon: ForkKnifeIcon },
+    { id: 'takeaway', label: 'Para llevar', icon: HandbagIcon },
+    { id: 'delivery', label: 'Delivery', icon: MopedIcon },
+    { id: 'events', label: 'Eventos y catering', icon: ConfettiIcon },
+    { id: 'other_income', label: 'Otros ingresos', icon: DotsThreeCircleIcon },
+  ],
+  expense: [
+    { id: 'ingredients', label: 'Insumos', icon: CarrotIcon },
+    { id: 'beverages', label: 'Bebidas', icon: WineIcon },
+    { id: 'payroll', label: 'Sueldos', icon: UsersIcon },
+    { id: 'rent', label: 'Alquiler', icon: StorefrontIcon },
+    { id: 'utilities', label: 'Servicios básicos', icon: LightbulbIcon },
+    { id: 'gas', label: 'Gas', icon: FlameIcon },
+    { id: 'maintenance', label: 'Mantenimiento', icon: WrenchIcon },
+    { id: 'delivery_fees', label: 'Comisiones de delivery', icon: PercentIcon },
+    { id: 'marketing', label: 'Publicidad', icon: MegaphoneIcon },
+    { id: 'taxes', label: 'Impuestos', icon: BankIcon },
+    { id: 'other_expense', label: 'Otros egresos', icon: DotsThreeCircleIcon },
+  ],
+}
+
+export const PAYMENT_METHODS: CatalogItem<PaymentMethod>[] = [
+  { id: 'cash', label: 'Efectivo', icon: MoneyIcon },
+  { id: 'qr', label: 'QR', icon: QrCodeIcon },
+  { id: 'card', label: 'Tarjeta', icon: CreditCardIcon },
+  { id: 'transfer', label: 'Transferencia', icon: ArrowsLeftRightIcon },
+]
+
+const categoriesById = new Map(
+  [...CATEGORIES.income, ...CATEGORIES.expense].map((category) => [category.id, category]),
+)
+const paymentMethodsById = new Map(PAYMENT_METHODS.map((method) => [method.id, method]))
+
+export function getCategory(id: string): CatalogItem {
+  return categoriesById.get(id) ?? { id, label: 'Sin categoría', icon: DotsThreeCircleIcon }
+}
+
+export function getPaymentMethod(id: PaymentMethod) {
+  return paymentMethodsById.get(id) ?? PAYMENT_METHODS[0]!
+}
