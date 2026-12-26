@@ -33,11 +33,15 @@ export function subscribeToTransactions(
     // Needed to learn when cached results have been confirmed by the server.
     { includeMetadataChanges: true },
     (snapshot) => {
-      // Transactions saved before titles existed have no such field.
+      // Older transactions lack the fields added later.
       const transactions = snapshot.docs.map(
         (item) =>
           ({
             title: '',
+            paymentStatus: '',
+            customer: '',
+            yango: '',
+            plate: '',
             id: item.id,
             ...item.data({ serverTimestamps: 'estimate' }),
           }) as Transaction,

@@ -2,11 +2,13 @@ import {
   ArrowsLeftRightIcon,
   BankIcon,
   CarrotIcon,
+  CheckCircleIcon,
   ConfettiIcon,
   CreditCardIcon,
   DotsThreeCircleIcon,
   FlameIcon,
   ForkKnifeIcon,
+  HandCoinsIcon,
   HandbagIcon,
   LightbulbIcon,
   MegaphoneIcon,
@@ -20,9 +22,9 @@ import {
   WrenchIcon,
   type Icon,
 } from '@phosphor-icons/react'
-import type { PaymentMethod, TransactionType } from './types'
+import type { PaymentMethod, PaymentStatus, TransactionType } from './types'
 
-interface CatalogItem<Id extends string = string> {
+export interface CatalogItem<Id extends string = string> {
   id: Id
   label: string
   icon: Icon
@@ -59,6 +61,11 @@ export const PAYMENT_METHODS: CatalogItem<PaymentMethod>[] = [
   { id: 'transfer', label: 'Transferencia', icon: ArrowsLeftRightIcon },
 ]
 
+export const PAYMENT_STATUSES: CatalogItem<PaymentStatus>[] = [
+  { id: 'paid', label: 'Ya pagó', icon: CheckCircleIcon },
+  { id: 'on_delivery', label: 'Pago contra entrega', icon: HandCoinsIcon },
+]
+
 const categoriesById = new Map(
   [...CATEGORIES.income, ...CATEGORIES.expense].map((category) => [category.id, category]),
 )
@@ -66,6 +73,11 @@ const paymentMethodsById = new Map(PAYMENT_METHODS.map((method) => [method.id, m
 
 export function getCategory(id: string): CatalogItem {
   return categoriesById.get(id) ?? { id, label: 'Sin categoría', icon: DotsThreeCircleIcon }
+}
+
+/** Undefined for transactions saved without a status. */
+export function getPaymentStatus(id: PaymentStatus | '') {
+  return PAYMENT_STATUSES.find((status) => status.id === id)
 }
 
 export function getPaymentMethod(id: PaymentMethod) {

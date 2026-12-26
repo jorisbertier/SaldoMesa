@@ -6,8 +6,8 @@ import { useAuthors } from '@/features/team/TeamProvider'
 import { cn } from '@/lib/cn'
 import { dayLongLabel, isDateKey, today } from '@/lib/dates'
 import { centsToInput, formatMoney, parseAmount } from '@/lib/money'
-import { CATEGORIES, PAYMENT_METHODS } from './catalog'
-import type { Transaction, TransactionInput, TransactionType } from './types'
+import { CATEGORIES, PAYMENT_METHODS, PAYMENT_STATUSES, type CatalogItem } from './catalog'
+import type { PaymentStatus, Transaction, TransactionInput, TransactionType } from './types'
 
 interface TransactionFormProps {
   transaction?: Transaction
@@ -34,6 +34,10 @@ export function TransactionForm({
   const [amount, setAmount] = useState(transaction ? centsToInput(transaction.amountCents) : '')
   const [category, setCategory] = useState(transaction?.category ?? CATEGORIES[type][0]!.id)
   const [paymentMethod, setPaymentMethod] = useState(transaction?.paymentMethod ?? 'cash')
+  // An older transaction without a status stays that way until one is chosen.
+  const [paymentStatus, setPaymentStatus] = useState<PaymentStatus | ''>(
+    transaction ? transaction.paymentStatus : 'paid',
+  )
   const [date, setDate] = useState(transaction?.date ?? initialDate)
   const [amountError, setAmountError] = useState<string | null>(null)
 
@@ -55,14 +59,19 @@ export function TransactionForm({
       return
     }
     const data = new FormData(event.currentTarget)
+    const textOf = (name: string) => String(data.get(name)).trim()
     onSubmit({
       type,
       amountCents,
       category,
       paymentMethod,
-      title: String(data.get('title')).trim(),
+      paymentStatus,
+      customer: textOf('customer'),
+      yango: textOf('yango'),
+      plate: textOf('plate').toUpperCase(),
+      title: textOf('title'),
       date,
-      note: String(data.get('note')).trim(),
+      note: textOf('note'),
     })
   }
 
@@ -145,32 +154,63 @@ export function TransactionForm({
         )}
       </Field>
 
-      <fieldset>
-        <legend className="mb-1.5 text-sm font-semibold">Método de pago</legend>
-        <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-          {PAYMENT_METHODS.map(({ id, label, icon: Icon }) => (
-            <label
-              key={id}
-              className={cn(
-                'flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-2xl px-2 text-sm font-medium transition has-focus-visible:outline-2 has-focus-visible:outline-brand sm:min-h-16 sm:flex-col sm:gap-1',
-                paymentMethod === id
-                  ? 'bg-brand text-on-brand'
-                  : 'bg-sunken text-muted hover:text-ink',
-              )}
-            >
-              <input
-                type="radio"
-                name="paymentMethod"
-                className="sr-only"
-                checked={paymentMethod === id}
-                onChange={() => setPaymentMethod(id)}
-              />
-              <Icon aria-hidden weight="fill" className="size-5" />
-              {label}
-            </label>
-          ))}
-        </div>
-      </fieldset>
+      <OptionGroup
+        legend="Método de pago"
+        name="paymentMethod"
+        options={PAYMENT_METHODS}
+        value={paymentMethod}
+        onChange={setPaymentMethod}
+        className="sm:grid-cols-4"
+      />
+
+      <OptionGroup
+        legend="Pago"
+        name="paymentStatus"
+        options={PAYMENT_STATUSES}
+        value={paymentStatus}
+        onChange={setPaymentStatus}
+      />
+
+      <Field label="Cliente (opcional)">
+        {(props) => (
+          <input
+            {...props}
+            name="customer"
+            maxLength={80}
+            autoComplete="off"
+            placeholder="Ej.: Juan Pérez"
+            defaultValue={transaction?.customer}
+          />
+        )}
+      </Field>
+
+      <div className="grid grid-cols-2 gap-3">
+        <Field label="Yango (opcional)">
+          {(props) => (
+            <input
+              {...props}
+              name="yango"
+              maxLength={80}
+              autoComplete="off"
+              defaultValue={transaction?.yango}
+            />
+          )}
+        </Field>
+        <Field label="Placa (opcional)">
+          {({ className, ...props }) => (
+            <input
+              {...props}
+              className={`${className} uppercase`}
+              name="plate"
+              maxLength={15}
+              autoComplete="off"
+              autoCapitalize="characters"
+              placeholder="1234ABC"
+              defaultValue={transaction?.plate}
+            />
+          )}
+        </Field>
+      </div>
 
       <div className="grid grid-cols-2 gap-3">
         <Field label="Fecha">
@@ -219,5 +259,50 @@ export function TransactionForm({
         </Button>
       </div>
     </form>
+  )
+}
+
+interface OptionGroupProps<Id extends string> {
+  legend: string
+  name: string
+  options: CatalogItem<Id>[]
+  value: Id | ''
+  onChange: (value: Id) => void
+  className?: string
+}
+
+function OptionGroup<Id extends string>({
+  legend,
+  name,
+  options,
+  value,
+  onChange,
+  className,
+}: OptionGroupProps<Id>) {
+  return (
+    <fieldset>
+      <legend className="mb-1.5 text-sm font-semibold">{legend}</legend>
+      <div className={cn('grid grid-cols-2 gap-2', className)}>
+        {options.map(({ id, label, icon: Icon }) => (
+          <label
+            key={id}
+            className={cn(
+              'flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-2xl px-2 text-sm font-medium transition has-focus-visible:outline-2 has-focus-visible:outline-brand sm:min-h-16 sm:flex-col sm:gap-1',
+              value === id ? 'bg-brand text-on-brand' : 'bg-sunken text-muted hover:text-ink',
+            )}
+          >
+            <input
+              type="radio"
+              name={name}
+              className="sr-only"
+              checked={value === id}
+              onChange={() => onChange(id)}
+            />
+            <Icon aria-hidden weight="fill" className="size-5 shrink-0" />
+            {label}
+          </label>
+        ))}
+      </div>
+    </fieldset>
   )
 }

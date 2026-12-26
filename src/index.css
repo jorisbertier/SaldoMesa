@@ -17,6 +17,8 @@
   --income-soft: #e4f3ec;
   --expense: #d13c3c;
   --expense-soft: #fceaea;
+  --pending: #b45309;
+  --pending-soft: #fdf0d9;
   --danger: #c0271d;
   --danger-soft: #fbeae8;
   --card-shadow: 0 0 0 1px rgb(0 0 0 / 0.05), 0 6px 20px rgb(0 0 0 / 0.07);
@@ -37,6 +39,8 @@
   --color-income-soft: var(--income-soft);
   --color-expense: var(--expense);
   --color-expense-soft: var(--expense-soft);
+  --color-pending: var(--pending);
+  --color-pending-soft: var(--pending-soft);
   --color-danger: var(--danger);
   --color-danger-soft: var(--danger-soft);
   --font-sans: 'Inter Variable', system-ui, sans-serif;

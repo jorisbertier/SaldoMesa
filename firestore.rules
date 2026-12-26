@@ -57,7 +57,8 @@ service cloud.firestore {
       function isValidTransaction(data) {
         return data.keys().hasAll(['type', 'amountCents', 'category', 'paymentMethod', 'date', 'note', 'createdAt'])
           && data.keys().hasOnly(['type', 'title', 'amountCents', 'category', 'paymentMethod', 'date', 'note', 'createdAt',
-            'createdBy', 'createdByName', 'updatedBy', 'updatedByName'])
+            'createdBy', 'createdByName', 'updatedBy', 'updatedByName',
+            'paymentStatus', 'customer', 'yango', 'plate'])
           && data.type in ['income', 'expense']
           // Optional: transactions saved before titles existed do not have one.
           && data.get('title', '') is string
@@ -67,6 +68,11 @@ service cloud.firestore {
           && data.amountCents <= 10000000000
           && isText(data.category, 40)
           && data.paymentMethod in ['cash', 'qr', 'card', 'transfer']
+          // Optional: older transactions do not have a status.
+          && data.get('paymentStatus', '') in ['', 'paid', 'on_delivery']
+          && isOptionalText(data, 'customer', 80)
+          && isOptionalText(data, 'yango', 80)
+          && isOptionalText(data, 'plate', 15)
           && data.date is string
           && data.date.matches('^[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$')
           && data.note is string

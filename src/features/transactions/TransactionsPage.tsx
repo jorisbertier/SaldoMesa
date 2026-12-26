@@ -12,7 +12,7 @@ import { cn } from '@/lib/cn'
 import { datesBetween, dayLabel, monthLabel } from '@/lib/dates'
 import { formatMoney } from '@/lib/money'
 import { monthRange, periodLabel, periodRange, shiftPeriod } from '@/lib/period'
-import { getCategory, getPaymentMethod } from './catalog'
+import { getCategory, getPaymentMethod, getPaymentStatus } from './catalog'
 import { downloadCsv } from './exportCsv'
 import { DayStrip } from './DayStrip'
 import { groupBy, sumTotals } from './summary'
@@ -60,7 +60,17 @@ export function TransactionsPage() {
     const term = normalize(search.trim())
     return inPeriod.filter((item) => {
       if (typeFilter !== 'all' && item.type !== typeFilter) return false
-      const text = `${item.title} ${getCategory(item.category).label} ${getPaymentMethod(item.paymentMethod).label} ${item.note} ${creatorOf(item)}`
+      const text = [
+        item.title,
+        getCategory(item.category).label,
+        getPaymentMethod(item.paymentMethod).label,
+        getPaymentStatus(item.paymentStatus)?.label,
+        item.customer,
+        item.yango,
+        item.plate,
+        item.note,
+        creatorOf(item),
+      ].join(' ')
       return normalize(text).includes(term)
     })
   }, [inPeriod, typeFilter, search, creatorOf])
@@ -145,7 +155,7 @@ export function TransactionsPage() {
             type="search"
             value={search}
             onChange={(event) => setSearch(event.target.value)}
-            placeholder="Buscar por título, categoría o persona"
+            placeholder="Buscar por título, cliente o placa"
             className={cn(inputClass, 'rounded-full bg-surface pl-11 shadow-card')}
           />
         </label>

@@ -19,6 +19,10 @@ const make = (data: Partial<Transaction>): Transaction => ({
   amountCents: 100,
   category: 'dine_in',
   paymentMethod: 'cash',
+  paymentStatus: '',
+  customer: '',
+  yango: '',
+  plate: '',
   date: '2026-05-10',
   title: '',
   note: '',
@@ -53,11 +57,21 @@ it('sorts the breakdown by amount', () => {
 
 it('escapes CSV cells and neutralizes formulas', () => {
   const csv = toCsv(
-    [make({ title: 'Mesa 4', note: '=1+1 "ok"; x', amountCents: 1950 })],
+    [
+      make({
+        title: 'Mesa 4',
+        note: '=1+1 "ok"; x',
+        amountCents: 1950,
+        paymentStatus: 'on_delivery',
+        customer: 'Juan Pérez',
+        yango: 'Carlos',
+        plate: '1234ABC',
+      }),
+    ],
     () => 'Ana López',
   )
   expect(csv.split('\r\n')[1]).toBe(
-    `"2026-05-10";"Ingreso";"Mesa 4";"Ventas en mesa";"Efectivo";"'=1+1 ""ok""; x";"Ana López";19,50`,
+    `"2026-05-10";"Ingreso";"Mesa 4";"Ventas en mesa";"Efectivo";"Pago contra entrega";"Juan Pérez";"Carlos";"1234ABC";"'=1+1 ""ok""; x";"Ana López";19,50`,
   )
 })
 

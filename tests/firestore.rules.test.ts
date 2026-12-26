@@ -59,6 +59,16 @@ describe('transactions', () => {
     await assertSucceeds(setDoc(transactionAs('ana'), { ...valid(), title: 'Mesa 4' }))
   })
 
+  it('accepts customer, yango, plate and payment status', async () => {
+    const details = { customer: 'Juan', yango: 'Carlos', plate: '1234ABC' }
+    const ref = transactionAs('ana')
+    await assertSucceeds(setDoc(ref, { ...valid(), ...details, paymentStatus: 'on_delivery' }))
+    await assertSucceeds(deleteDoc(ref))
+    await assertSucceeds(
+      setDoc(ref, { ...valid(), customer: '', yango: '', plate: '', paymentStatus: '' }),
+    )
+  })
+
   it.each(['luis', null])('blocks %s from another restaurant', async (uid) => {
     await assertFails(getDoc(transactionAs(uid)))
     await assertFails(setDoc(transactionAs(uid), valid()))
@@ -74,6 +84,10 @@ describe('transactions', () => {
     { note: 'x'.repeat(201) },
     { title: 'x'.repeat(81) },
     { title: 5 },
+    { paymentStatus: 'later' },
+    { customer: 'x'.repeat(81) },
+    { yango: 5 },
+    { plate: 'x'.repeat(16) },
     { extra: true },
   ])('rejects invalid data %o', async (change) => {
     await assertFails(setDoc(transactionAs('ana'), { ...valid(), ...change }))
