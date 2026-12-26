@@ -20,6 +20,9 @@ const TransactionsPage = lazy(() =>
 const ReportsPage = lazy(() =>
   import('@/features/reports/ReportsPage').then((m) => ({ default: m.ReportsPage })),
 )
+const AnalysisPage = lazy(() =>
+  import('@/features/analysis/AnalysisPage').then((m) => ({ default: m.AnalysisPage })),
+)
 const SettingsPage = lazy(() =>
   import('@/features/settings/SettingsPage').then((m) => ({ default: m.SettingsPage })),
 )
@@ -58,6 +61,7 @@ export const router = createBrowserRouter([
           { path: '/', element: <DashboardPage /> },
           { path: '/movimientos', element: <TransactionsPage /> },
           { path: '/reportes', element: <ReportsPage /> },
+          { path: '/analizar', element: <AnalysisPage /> },
           { path: '/ajustes', element: <SettingsPage /> },
         ],
       },

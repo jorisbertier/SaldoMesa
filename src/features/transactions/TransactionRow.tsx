@@ -1,7 +1,7 @@
 import { memo } from 'react'
 import { useAuthors, useTeam } from '@/features/team/TeamProvider'
 import { cn } from '@/lib/cn'
-import { dayLabel } from '@/lib/dates'
+import { boliviaTimeLabel, dayLabel } from '@/lib/dates'
 import { formatMoney } from '@/lib/money'
 import { getCategory, getPaymentMethod, getPaymentStatus } from './catalog'
 import { useTransactionEditor } from './TransactionEditorProvider'
@@ -32,6 +32,7 @@ export const TransactionRow = memo(function TransactionRow({
     getPaymentMethod(transaction.paymentMethod).label,
     transaction.note,
   ].filter(Boolean)
+  const createdAt = transaction.createdAt.toDate()
   const extras = [
     { label: 'Cliente', value: transaction.customer },
     { label: 'Yango', value: transaction.yango },
@@ -57,14 +58,15 @@ export const TransactionRow = memo(function TransactionRow({
           <span className="block font-semibold wrap-anywhere">{transaction.title || label}</span>
           <span className="block text-sm text-muted wrap-anywhere">{details.join(' · ')}</span>
         </span>
-        <span
-          className={cn(
-            'shrink-0 font-semibold tabular-nums',
-            isIncome ? 'text-income' : 'text-expense',
-          )}
-        >
-          <span className="sr-only">{isIncome ? 'Ingreso' : 'Egreso'}</span>
-          <span aria-hidden>{isIncome ? '+' : '−'}</span> {formatMoney(transaction.amountCents)}
+        <span className="shrink-0 text-right tabular-nums">
+          <span className={cn('block font-semibold', isIncome ? 'text-income' : 'text-expense')}>
+            <span className="sr-only">{isIncome ? 'Ingreso' : 'Egreso'}</span>
+            <span aria-hidden>{isIncome ? '+' : '−'}</span> {formatMoney(transaction.amountCents)}
+          </span>
+          <time dateTime={createdAt.toISOString()} className="block text-sm text-muted">
+            <span className="sr-only">Registrado: </span>
+            {boliviaTimeLabel(createdAt, transaction.date)}
+          </time>
         </span>
       </span>
       {(status || extras.length > 0) && (

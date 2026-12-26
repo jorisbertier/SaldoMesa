@@ -1,5 +1,7 @@
-import { LogOut } from 'lucide-react'
+import { FileMagnifyingGlassIcon } from '@phosphor-icons/react'
+import { ChevronRight, LogOut } from 'lucide-react'
 import type { SubmitEvent } from 'react'
+import { Link } from 'react-router'
 import { PageHeader } from '@/components/layout/PageHeader'
 import { Button } from '@/components/ui/Button'
 import { Card } from '@/components/ui/Card'
@@ -43,6 +45,20 @@ export function SettingsPage() {
     <>
       <PageHeader title="Ajustes" />
       <div className="grid max-w-xl gap-4">
+        {/* The phone bar has no room for this section; the sidebar already shows it. */}
+        <Link
+          to="/analizar"
+          className="flex items-center gap-4 rounded-3xl bg-surface p-5 shadow-card transition hover:bg-sunken active:scale-[0.99] lg:hidden"
+        >
+          <span className="grid size-11 shrink-0 place-items-center rounded-2xl bg-sunken">
+            <FileMagnifyingGlassIcon aria-hidden weight="fill" className="size-5" />
+          </span>
+          <span className="min-w-0 flex-1">
+            <span className="block font-bold">Analizar extracto</span>
+            <span className="block text-sm text-muted">Lee el PDF de tu cuenta Altoke</span>
+          </span>
+          <ChevronRight aria-hidden className="size-5 shrink-0 text-muted" />
+        </Link>
         <TeamCard />
         <Card title="Tu nombre">
           <form onSubmit={handleNameSubmit} className="grid gap-4">

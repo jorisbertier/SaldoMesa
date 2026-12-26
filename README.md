@@ -44,6 +44,7 @@ Ensuite, chaque push sur `main` met le site à jour. Après un changement de var
 | `npm run dev:local` | Développement avec émulateurs |
 | `npm run dev` | Développement avec le projet de `.env.local` |
 | `npm test` | Tests unitaires (montants, dates, totaux, CSV) |
+| `npm run test:python` | Tests de l'analyse des extraits (Python 3.10 ou plus) |
 | `npm run test:rules` | Tests des règles Firestore (arrête `dev:local` avant) |
 | `npm run build` | Vérification des types et build |
 | `npm run deploy` | Build, puis publication du site et des règles |
@@ -62,6 +63,7 @@ src/
     transactions/ Modèle, accès Firestore, formulaire, liste, export
     dashboard/    Résumé du mois
     reports/      Vue annuelle
+    analysis/     Analyse d'un extrait bancaire PDF, en Python dans le navigateur
     restaurant/   Nom du restaurant
     team/         Équipe, invitations, auteur des mouvements
     settings/     Réglages
@@ -72,6 +74,15 @@ firestore.rules   Accès et validation des données
 - Seuls les fichiers `*Service.ts` appellent Firebase.
 - Les montants sont stockés en centavos entiers, sans erreurs d'arrondi.
 - Les catégories se modifient dans `src/features/transactions/catalog.ts`. Change les libellés librement, jamais les `id` déjà utilisés.
+
+## Analyse d'un extrait bancaire
+
+La page **Analizar** lit un extrait PDF de la cuenta Altoke (BancoSol). Elle est indépendante : rien n'est enregistré et aucun mouvement n'est créé.
+
+- Le script est dans `src/features/analysis/python/` : `statement.py` lit le PDF, `analysis.py` classe et propose des idées.
+- Python tourne dans le navigateur avec Pyodide. Le PDF ne quitte pas l'appareil.
+- Pour reconnaître un nouveau type de dépense, ajoute ses mots dans `EXPENSE_RULES`.
+- Ne mets jamais un vrai extrait dans le dépôt : les tests utilisent des données inventées.
 
 ## Données et équipe
 

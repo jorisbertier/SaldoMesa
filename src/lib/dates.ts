@@ -95,6 +95,19 @@ export const dayMonthLabel = (date: string) =>
 
 export const dayLongLabel = (date: string) => capitalize(dayFormat.format(parseKey(date)))
 
+// Bolivian time whatever the device is set to. Sweden writes dates as "2026-05-10 14:05".
+const boliviaFormat = new Intl.DateTimeFormat('sv-SE', {
+  timeZone: 'America/La_Paz',
+  dateStyle: 'short',
+  timeStyle: 'short',
+})
+
+/** Time in Bolivia, "14:05", or "11 may, 14:05" when it is not the given day. */
+export function boliviaTimeLabel(moment: Date, day: string) {
+  const [date = '', time = ''] = boliviaFormat.format(moment).split(' ')
+  return date === day ? time : `${dayMonthLabel(date)}, ${time}`
+}
+
 export function dayLabel(date: string) {
   if (date === today()) return 'Hoy'
   const yesterday = new Date()

@@ -1,4 +1,11 @@
-import { ChartBarIcon, GearSixIcon, HouseIcon, ReceiptIcon, type Icon } from '@phosphor-icons/react'
+import {
+  ChartBarIcon,
+  FileMagnifyingGlassIcon,
+  GearSixIcon,
+  HouseIcon,
+  ReceiptIcon,
+  type Icon,
+} from '@phosphor-icons/react'
 import { Plus, WifiOff } from 'lucide-react'
 import { Suspense } from 'react'
 import { Navigate, NavLink, Outlet, useLocation } from 'react-router'
@@ -27,6 +34,13 @@ const NAV_ITEMS: [NavItem, NavItem, NavItem, NavItem] = [
   { to: '/movimientos', label: 'Movimientos', icon: ReceiptIcon },
   { to: '/reportes', label: 'Reportes', icon: ChartBarIcon },
   { to: '/ajustes', label: 'Ajustes', icon: GearSixIcon },
+]
+
+// The phone bar has room for four links, so there this one is opened from Ajustes.
+const SIDEBAR_ITEMS: NavItem[] = [
+  ...NAV_ITEMS.slice(0, 3),
+  { to: '/analizar', label: 'Analizar', icon: FileMagnifyingGlassIcon },
+  ...NAV_ITEMS.slice(3),
 ]
 
 export function AppLayout() {
@@ -77,7 +91,7 @@ function Sidebar() {
   const { me } = useTeam()
   const getTarget = useNavTarget()
   const { pathname } = useLocation()
-  const activeIndex = NAV_ITEMS.findIndex(({ to }) => to === pathname)
+  const activeIndex = SIDEBAR_ITEMS.findIndex(({ to }) => to === pathname)
   return (
     <aside className="sticky top-4 m-4 mr-0 hidden h-[calc(100dvh-2rem)] flex-col rounded-[2rem] bg-surface p-4 shadow-card lg:flex">
       <Logo className="px-2 py-2" />
@@ -90,7 +104,7 @@ function Sidebar() {
             style={{ transform: `translateY(${activeIndex * 3.25}rem)` }}
           />
         )}
-        {NAV_ITEMS.map(({ to, label, icon: Icon }) => (
+        {SIDEBAR_ITEMS.map(({ to, label, icon: Icon }) => (
           <NavLink
             key={to}
             to={getTarget(to)}

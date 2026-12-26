@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
   addMonths,
+  boliviaTimeLabel,
   datesBetween,
   daysInMonth,
   isDateKey,
@@ -62,4 +63,11 @@ it.each([
   expect(weeks.every((week) => week.length === 7)).toBe(true)
   expect(weeks[0]!.indexOf(dates[0]!)).toBe(leadingBlanks)
   expect(weeks.flat().filter(Boolean)).toEqual(dates)
+})
+
+it('shows the creation time in Bolivia, with the day when it differs', () => {
+  // Bolivia is four hours behind UTC all year.
+  expect(boliviaTimeLabel(new Date('2026-05-10T18:05:00Z'), '2026-05-10')).toBe('14:05')
+  expect(boliviaTimeLabel(new Date('2026-05-11T03:30:00Z'), '2026-05-10')).toBe('23:30')
+  expect(boliviaTimeLabel(new Date('2026-05-11T04:00:00Z'), '2026-05-10')).toBe('11 may, 00:00')
 })
