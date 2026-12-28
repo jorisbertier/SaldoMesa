@@ -2,6 +2,8 @@ import type { Timestamp } from 'firebase/firestore'
 
 export type TransactionType = 'income' | 'expense'
 export type PaymentMethod = 'cash' | 'qr' | 'card' | 'transfer'
+export type Unit = 'unit' | 'kilo' | 'pound' | 'arroba' | 'bundle' | 'liter'
+export type Transport = 'yango' | 'indriver' | 'private'
 export type PaymentStatus = 'paid' | 'on_delivery'
 
 export interface TransactionInput {
@@ -12,11 +14,18 @@ export interface TransactionInput {
   amountCents: number
   category: string
   paymentMethod: PaymentMethod
-  /** Empty in transactions saved before this field existed. */
+  /** Only asked and shown for income. Empty in transactions saved before it existed. */
   paymentStatus: PaymentStatus | ''
-  /** Optional details, empty when not given. */
+  /** What was bought. Only for expenses; 0 and empty when not given. */
+  quantity: number
+  unit: Unit | ''
+  /** Optional, of the customer or the supplier. */
+  phone: string
+  /** Optional, only asked and shown for expenses. */
+  supplier: string
+  /** Customer, transport and plate: optional, only asked and shown for income. */
   customer: string
-  yango: string
+  transport: Transport | ''
   plate: string
   /** Local date, "YYYY-MM-DD". */
   date: string
@@ -30,6 +39,8 @@ export interface Author {
 
 export interface Transaction extends TransactionInput {
   id: string
+  /** Free text from before `transport` existed. Still shown, no longer asked. */
+  yango: string
   createdAt: Timestamp
   /** Missing in transactions saved before restaurants had teams. */
   createdBy?: string

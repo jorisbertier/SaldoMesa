@@ -58,7 +58,8 @@ service cloud.firestore {
         return data.keys().hasAll(['type', 'amountCents', 'category', 'paymentMethod', 'date', 'note', 'createdAt'])
           && data.keys().hasOnly(['type', 'title', 'amountCents', 'category', 'paymentMethod', 'date', 'note', 'createdAt',
             'createdBy', 'createdByName', 'updatedBy', 'updatedByName',
-            'paymentStatus', 'customer', 'yango', 'plate'])
+            'paymentStatus', 'customer', 'supplier', 'phone', 'transport', 'yango', 'plate',
+            'quantity', 'unit'])
           && data.type in ['income', 'expense']
           // Optional: transactions saved before titles existed do not have one.
           && data.get('title', '') is string
@@ -70,7 +71,15 @@ service cloud.firestore {
           && data.paymentMethod in ['cash', 'qr', 'card', 'transfer']
           // Optional: older transactions do not have a status.
           && data.get('paymentStatus', '') in ['', 'paid', 'on_delivery']
+          && data.get('quantity', 0) is number
+          && data.get('quantity', 0) >= 0
+          && data.get('quantity', 0) < 1000000
+          && data.get('unit', '') in ['', 'unit', 'kilo', 'pound', 'arroba', 'bundle', 'liter']
           && isOptionalText(data, 'customer', 80)
+          && isOptionalText(data, 'supplier', 80)
+          && isOptionalText(data, 'phone', 20)
+          && data.get('transport', '') in ['', 'yango', 'indriver', 'private']
+          // Free text from before transport existed.
           && isOptionalText(data, 'yango', 80)
           && isOptionalText(data, 'plate', 15)
           && data.date is string

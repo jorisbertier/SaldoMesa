@@ -21,7 +21,7 @@ export function BreakdownList({ items, getLabel, color, emptyText }: BreakdownLi
       {items.map((item) => (
         <li key={item.key}>
           <div className="flex justify-between gap-3">
-            <span className="min-w-0 truncate">{getLabel(item.key)}</span>
+            <span className="min-w-0 wrap-break-word">{getLabel(item.key)}</span>
             <span className="shrink-0 tabular-nums">
               <strong className="font-semibold">{formatMoney(item.amountCents)}</strong>
               <span className="ml-2 inline-block w-10 text-right text-sm text-muted">

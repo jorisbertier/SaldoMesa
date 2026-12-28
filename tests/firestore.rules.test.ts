@@ -59,14 +59,22 @@ describe('transactions', () => {
     await assertSucceeds(setDoc(transactionAs('ana'), { ...valid(), title: 'Mesa 4' }))
   })
 
-  it('accepts customer, yango, plate and payment status', async () => {
-    const details = { customer: 'Juan', yango: 'Carlos', plate: '1234ABC' }
+  it('accepts customer, phone, transport, plate and payment status', async () => {
+    const details = { customer: 'Juan', phone: '+591 71234567', transport: 'indriver', yango: 'Carlos', plate: '1234ABC' }
     const ref = transactionAs('ana')
     await assertSucceeds(setDoc(ref, { ...valid(), ...details, paymentStatus: 'on_delivery' }))
     await assertSucceeds(deleteDoc(ref))
     await assertSucceeds(
-      setDoc(ref, { ...valid(), customer: '', yango: '', plate: '', paymentStatus: '' }),
+      setDoc(ref, { ...valid(), customer: '', phone: '', transport: '', yango: '', plate: '', paymentStatus: '' }),
     )
+  })
+
+  it.each([
+    { quantity: 2.5, unit: 'kilo' },
+    { quantity: 0, unit: '' },
+    { supplier: 'Avícola Sur', phone: '71234567' },
+  ])('accepts the purchase %o', async (purchase) => {
+    await assertSucceeds(setDoc(transactionAs('ana'), { ...valid(), type: 'expense', ...purchase }))
   })
 
   it.each(['luis', null])('blocks %s from another restaurant', async (uid) => {
@@ -86,7 +94,16 @@ describe('transactions', () => {
     { title: 5 },
     { paymentStatus: 'later' },
     { customer: 'x'.repeat(81) },
+    { phone: 'x'.repeat(21) },
+    { phone: 71234567 },
+    { supplier: 'x'.repeat(81) },
+    { supplier: 5 },
     { yango: 5 },
+    { transport: 'taxi' },
+    { quantity: '2' },
+    { quantity: -1 },
+    { quantity: 1000000 },
+    { unit: 'ton' },
     { plate: 'x'.repeat(16) },
     { extra: true },
   ])('rejects invalid data %o', async (change) => {

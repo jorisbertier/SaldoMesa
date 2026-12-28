@@ -1,7 +1,9 @@
 import type { Timestamp } from 'firebase/firestore'
 import { expect, it } from 'vitest'
 import { datesBetween } from '@/lib/dates'
+import { getTransportLabel } from './catalog'
 import { toCsv } from './exportCsv'
+import { formatQuantity, parseQuantity } from './quantity'
 import {
   averageByWeekday,
   breakdown,
@@ -20,7 +22,12 @@ const make = (data: Partial<Transaction>): Transaction => ({
   category: 'dine_in',
   paymentMethod: 'cash',
   paymentStatus: '',
+  quantity: 0,
+  unit: '',
+  supplier: '',
   customer: '',
+  phone: '',
+  transport: '',
   yango: '',
   plate: '',
   date: '2026-05-10',
@@ -63,16 +70,39 @@ it('escapes CSV cells and neutralizes formulas', () => {
         note: '=1+1 "ok"; x',
         amountCents: 1950,
         paymentStatus: 'on_delivery',
+        quantity: 2.5,
+        unit: 'kilo',
         customer: 'Juan Pérez',
-        yango: 'Carlos',
+        supplier: 'Avícola Sur',
+        phone: '71234567',
+        transport: 'indriver',
         plate: '1234ABC',
       }),
     ],
     () => 'Ana López',
   )
   expect(csv.split('\r\n')[1]).toBe(
-    `"2026-05-10";"Ingreso";"Mesa 4";"Ventas en mesa";"Efectivo";"Pago contra entrega";"Juan Pérez";"Carlos";"1234ABC";"'=1+1 ""ok""; x";"Ana López";19,50`,
+    `"2026-05-10";"Ingreso";"Mesa 4";"Ventas en mesa";"Efectivo";"Cuenta por pagar";2,5;"kilo";"Juan Pérez";"Avícola Sur";"71234567";"InDriver";"1234ABC";"'=1+1 ""ok""; x";"Ana López";19,50`,
   )
+})
+
+it('keeps the Yango details of older transactions', () => {
+  expect(getTransportLabel({ transport: '', yango: '' })).toBe('')
+  expect(getTransportLabel({ transport: 'private', yango: '' })).toBe('Particular')
+  expect(getTransportLabel({ transport: '', yango: 'Carlos' })).toBe('Yango (Carlos)')
+  expect(getTransportLabel({ transport: 'yango', yango: 'Carlos' })).toBe('Yango (Carlos)')
+  expect(getTransportLabel({ transport: 'indriver', yango: 'Carlos' })).toBe('InDriver')
+})
+
+it('reads and writes quantities', () => {
+  expect(['2', '2,5', '0.25', '1250'].map(parseQuantity)).toEqual([2, 2.5, 0.25, 1250])
+  expect(['', '0', '-1', 'dos', '1,2345', '1.250,5'].map(parseQuantity)).toEqual(
+    Array(6).fill(null),
+  )
+  expect(formatQuantity(1, 'arroba')).toBe('1 arroba')
+  expect(formatQuantity(2.5, 'kilo')).toBe('2,5 kilos')
+  expect(formatQuantity(12, 'unit')).toBe('12 unidades')
+  expect(formatQuantity(0, '')).toBe('')
 })
 
 it('accumulates the balance day by day, below zero too', () => {

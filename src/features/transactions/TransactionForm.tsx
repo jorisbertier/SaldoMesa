@@ -6,8 +6,22 @@ import { useAuthors } from '@/features/team/TeamProvider'
 import { cn } from '@/lib/cn'
 import { dayLongLabel, isDateKey, today } from '@/lib/dates'
 import { centsToInput, formatMoney, parseAmount } from '@/lib/money'
-import { CATEGORIES, PAYMENT_METHODS, PAYMENT_STATUSES, type CatalogItem } from './catalog'
-import type { PaymentStatus, Transaction, TransactionInput, TransactionType } from './types'
+import {
+  CATEGORIES,
+  PAYMENT_METHODS,
+  PAYMENT_STATUSES,
+  TRANSPORTS,
+  type CatalogItem,
+} from './catalog'
+import { parseQuantity, quantityToInput, UNITS } from './quantity'
+import type {
+  PaymentStatus,
+  Transaction,
+  TransactionInput,
+  TransactionType,
+  Transport,
+  Unit,
+} from './types'
 
 interface TransactionFormProps {
   transaction?: Transaction
@@ -38,6 +52,12 @@ export function TransactionForm({
   const [paymentStatus, setPaymentStatus] = useState<PaymentStatus | ''>(
     transaction ? transaction.paymentStatus : 'paid',
   )
+  const [transport, setTransport] = useState<Transport | ''>(
+    transaction?.transport || (transaction?.yango ? 'yango' : ''),
+  )
+  const [quantity, setQuantity] = useState(quantityToInput(transaction?.quantity ?? 0))
+  const [quantityError, setQuantityError] = useState<string | null>(null)
+  const [unit, setUnit] = useState<Unit>(transaction?.unit || 'unit')
   const [date, setDate] = useState(transaction?.date ?? initialDate)
   const [amountError, setAmountError] = useState<string | null>(null)
 
@@ -58,17 +78,31 @@ export function TransactionForm({
       setAmountError('Escribe un monto mayor a cero, por ejemplo 150,50.')
       return
     }
-    const data = new FormData(event.currentTarget)
+    const form = event.currentTarget
+    const isExpense = type === 'expense'
+    const hasQuantity = isExpense && quantity.trim() !== ''
+    const parsedQuantity = hasQuantity ? parseQuantity(quantity) : 0
+    if (parsedQuantity === null) {
+      setQuantityError('Escribe un número, por ejemplo 2,5.')
+      form.querySelector<HTMLInputElement>('[name="quantity"]')?.focus()
+      return
+    }
+    const data = new FormData(form)
     const textOf = (name: string) => String(data.get(name)).trim()
     onSubmit({
       type,
       amountCents,
       category,
       paymentMethod,
-      paymentStatus,
-      customer: textOf('customer'),
-      yango: textOf('yango'),
-      plate: textOf('plate').toUpperCase(),
+      quantity: parsedQuantity,
+      unit: hasQuantity ? unit : '',
+      phone: textOf('phone'),
+      // Not asked for this type: what an older one holds is kept, not erased.
+      supplier: isExpense ? textOf('supplier') : (transaction?.supplier ?? ''),
+      paymentStatus: isExpense ? (transaction?.paymentStatus ?? '') : paymentStatus,
+      customer: isExpense ? (transaction?.customer ?? '') : textOf('customer'),
+      transport: isExpense ? (transaction?.transport ?? '') : transport,
+      plate: isExpense ? (transaction?.plate ?? '') : textOf('plate').toUpperCase(),
       title: textOf('title'),
       date,
       note: textOf('note'),
@@ -77,14 +111,22 @@ export function TransactionForm({
 
   return (
     <form onSubmit={handleSubmit} className="grid gap-5">
-      <fieldset className="grid grid-cols-2 gap-1 rounded-full bg-sunken p-1">
+      <fieldset className="relative isolate grid grid-cols-2 gap-1 rounded-full bg-sunken p-1">
         <legend className="sr-only">Tipo de movimiento</legend>
+        <span
+          aria-hidden
+          className={cn(
+            'absolute inset-y-1 left-1 -z-10 w-[calc(50%-0.375rem)] rounded-full shadow-card transition duration-300 ease-out',
+            type === 'expense' ? 'translate-x-[calc(100%+0.25rem)] bg-expense' : 'bg-surface',
+          )}
+        />
         {TYPE_OPTIONS.map((option) => (
           <label
             key={option.value}
             className={cn(
-              'grid min-h-11 cursor-pointer place-items-center rounded-full font-semibold transition has-focus-visible:outline-2 has-focus-visible:outline-brand',
-              type === option.value ? 'bg-surface shadow-card' : 'text-muted hover:text-ink',
+              'grid min-h-11 cursor-pointer place-items-center rounded-full font-semibold transition duration-300 has-focus-visible:outline-2 has-focus-visible:outline-brand',
+              type !== option.value && 'text-muted hover:text-ink',
+              type === option.value && type === 'expense' && 'text-white',
             )}
           >
             <input
@@ -154,6 +196,43 @@ export function TransactionForm({
         )}
       </Field>
 
+      {type === 'expense' && (
+        <div className="grid grid-cols-2 gap-3">
+          <Field label="Cantidad (opcional)" error={quantityError}>
+            {(props) => (
+              <input
+                {...props}
+                name="quantity"
+                inputMode="decimal"
+                autoComplete="off"
+                placeholder="Ej.: 2,5"
+                value={quantity}
+                onChange={(event) => {
+                  setQuantity(event.target.value)
+                  setQuantityError(null)
+                }}
+              />
+            )}
+          </Field>
+          <Field label="Unidad">
+            {(props) => (
+              <select
+                {...props}
+                name="unit"
+                value={unit}
+                onChange={(event) => setUnit(event.target.value as Unit)}
+              >
+                {UNITS.map(({ id, singular }) => (
+                  <option key={id} value={id}>
+                    {singular.charAt(0).toUpperCase() + singular.slice(1)}
+                  </option>
+                ))}
+              </select>
+            )}
+          </Field>
+        </div>
+      )}
+
       <OptionGroup
         legend="Método de pago"
         name="paymentMethod"
@@ -163,54 +242,93 @@ export function TransactionForm({
         className="sm:grid-cols-4"
       />
 
-      <OptionGroup
-        legend="Pago"
-        name="paymentStatus"
-        options={PAYMENT_STATUSES}
-        value={paymentStatus}
-        onChange={setPaymentStatus}
-      />
+      {type === 'income' && (
+        <OptionGroup
+          legend="Pago"
+          name="paymentStatus"
+          options={PAYMENT_STATUSES}
+          value={paymentStatus}
+          onChange={setPaymentStatus}
+        />
+      )}
 
-      <Field label="Cliente (opcional)">
+      {type === 'income' ? (
+        <Field key="customer" label="Cliente (opcional)">
+          {(props) => (
+            <input
+              {...props}
+              name="customer"
+              maxLength={80}
+              autoComplete="off"
+              placeholder="Ej.: Juan Pérez"
+              defaultValue={transaction?.customer}
+            />
+          )}
+        </Field>
+      ) : (
+        <Field key="supplier" label="Proveedor (opcional)">
+          {(props) => (
+            <input
+              {...props}
+              name="supplier"
+              maxLength={80}
+              autoComplete="off"
+              placeholder="Ej.: Distribuidora Pérez"
+              defaultValue={transaction?.supplier}
+            />
+          )}
+        </Field>
+      )}
+
+      <Field label="Teléfono (opcional)">
         {(props) => (
           <input
             {...props}
-            name="customer"
-            maxLength={80}
+            type="tel"
+            name="phone"
+            maxLength={20}
             autoComplete="off"
-            placeholder="Ej.: Juan Pérez"
-            defaultValue={transaction?.customer}
+            placeholder="Ej.: 71234567"
+            defaultValue={transaction?.phone}
           />
         )}
       </Field>
 
-      <div className="grid grid-cols-2 gap-3">
-        <Field label="Yango (opcional)">
-          {(props) => (
-            <input
-              {...props}
-              name="yango"
-              maxLength={80}
-              autoComplete="off"
-              defaultValue={transaction?.yango}
-            />
-          )}
-        </Field>
-        <Field label="Placa (opcional)">
-          {({ className, ...props }) => (
-            <input
-              {...props}
-              className={`${className} uppercase`}
-              name="plate"
-              maxLength={15}
-              autoComplete="off"
-              autoCapitalize="characters"
-              placeholder="1234ABC"
-              defaultValue={transaction?.plate}
-            />
-          )}
-        </Field>
-      </div>
+      {type === 'income' && (
+        <div className="grid grid-cols-2 gap-3">
+          <Field label="Transporte (opcional)">
+            {(props) => (
+              <select
+                {...props}
+                name="transport"
+                value={transport}
+                onChange={(event) => setTransport(event.target.value as Transport | '')}
+              >
+                <option value="">Sin indicar</option>
+                {TRANSPORTS.map(({ id, label }) => (
+                  <option key={id} value={id}>
+                    {label}
+                  </option>
+                ))}
+              </select>
+            )}
+          </Field>
+          <Field label="Placa (opcional)">
+            {({ className, ...props }) => (
+              <input
+                {...props}
+                className={`${className} uppercase`}
+                name="plate"
+                maxLength={15}
+                autoComplete="off"
+                autoCapitalize="characters"
+                placeholder="1234ABC"
+                defaultValue={transaction?.plate}
+              />
+            )}
+          </Field>
+        </div>
+      )}
 
       <div className="grid grid-cols-2 gap-3">
         <Field label="Fecha">
@@ -252,7 +370,11 @@ export function TransactionForm({
             Eliminar
           </Button>
         )}
-        <Button type="submit" className="min-h-12 flex-1">
+        <Button
+          type="submit"
+          variant={type === 'expense' ? 'expense' : 'primary'}
+          className="min-h-12 flex-1"
+        >
           {transaction
             ? 'Guardar cambios'
             : `Registrar ${type === 'income' ? 'ingreso' : 'egreso'}`}

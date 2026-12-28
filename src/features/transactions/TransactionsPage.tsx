@@ -12,10 +12,11 @@ import { cn } from '@/lib/cn'
 import { datesBetween, dayLabel, monthLabel } from '@/lib/dates'
 import { formatMoney } from '@/lib/money'
 import { monthRange, periodLabel, periodRange, shiftPeriod } from '@/lib/period'
-import { getCategory, getPaymentMethod, getPaymentStatus } from './catalog'
+import { getCategory, getPaymentMethod, getPaymentStatus, getTransportLabel } from './catalog'
 import { downloadCsv } from './exportCsv'
 import { DayStrip } from './DayStrip'
 import { groupBy, sumTotals } from './summary'
+import { formatQuantity } from './quantity'
 import { NewEntryButtons } from './NewEntryButtons'
 import { useTransactionEditor } from './TransactionEditorProvider'
 import { TransactionRow } from './TransactionRow'
@@ -64,10 +65,17 @@ export function TransactionsPage() {
         item.title,
         getCategory(item.category).label,
         getPaymentMethod(item.paymentMethod).label,
-        getPaymentStatus(item.paymentStatus)?.label,
-        item.customer,
-        item.yango,
-        item.plate,
+        // Only what the row shows can be found.
+        ...(item.type === 'income'
+          ? [
+              getPaymentStatus(item.paymentStatus)?.label,
+              item.customer,
+              getTransportLabel(item),
+              item.plate,
+            ]
+          : [item.supplier]),
+        item.phone,
+        formatQuantity(item.quantity, item.unit),
         item.note,
         creatorOf(item),
       ].join(' ')

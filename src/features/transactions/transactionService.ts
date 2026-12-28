@@ -39,7 +39,12 @@ export function subscribeToTransactions(
           ({
             title: '',
             paymentStatus: '',
+            quantity: 0,
+            unit: '',
+            supplier: '',
             customer: '',
+            phone: '',
+            transport: '',
             yango: '',
             plate: '',
             id: item.id,

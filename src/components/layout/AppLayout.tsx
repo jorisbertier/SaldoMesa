@@ -6,8 +6,8 @@ import {
   ReceiptIcon,
   type Icon,
 } from '@phosphor-icons/react'
-import { Plus, WifiOff } from 'lucide-react'
-import { Suspense } from 'react'
+import { ChevronLeft, Plus, WifiOff } from 'lucide-react'
+import { Suspense, useState } from 'react'
 import { Navigate, NavLink, Outlet, useLocation } from 'react-router'
 import { FullPageLoader } from '@/components/ui/feedback'
 import { Logo } from '@/components/ui/Logo'
@@ -21,6 +21,7 @@ import {
 import { TeamProvider, useTeam } from '@/features/team/TeamProvider'
 import { fullName } from '@/features/team/types'
 import { cn } from '@/lib/cn'
+import { saveSidebarCollapsed, wasSidebarCollapsed } from './sidebarStorage'
 import { useIsOnline } from './useIsOnline'
 
 interface NavItem {
@@ -58,9 +59,21 @@ export function AppLayout() {
 
 function Shell() {
   const isOnline = useIsOnline()
+  const [isCollapsed, setIsCollapsed] = useState(wasSidebarCollapsed)
+
+  function toggleSidebar() {
+    setIsCollapsed(!isCollapsed)
+    saveSidebarCollapsed(!isCollapsed)
+  }
+
   return (
-    <div className="lg:grid lg:grid-cols-[17rem_1fr]">
-      <Sidebar />
+    <div
+      className={cn(
+        'transition-[grid-template-columns] duration-300 ease-out lg:grid',
+        isCollapsed ? 'lg:grid-cols-[6rem_minmax(0,1fr)]' : 'lg:grid-cols-[17rem_minmax(0,1fr)]',
+      )}
+    >
+      <Sidebar isCollapsed={isCollapsed} onToggle={toggleSidebar} />
       <main className="mx-auto w-full max-w-6xl min-w-0 px-4 pt-6 pb-32 sm:px-6 lg:px-10 lg:py-10">
         {!isOnline && (
           <p
@@ -86,16 +99,41 @@ function useNavTarget() {
   return (pathname: string) => ({ pathname, search })
 }
 
-function Sidebar() {
+interface SidebarProps {
+  isCollapsed: boolean
+  onToggle: () => void
+}
+
+/** Collapsed, only the icons stay visible; the names remain for screen readers. */
+function Sidebar({ isCollapsed, onToggle }: SidebarProps) {
   const restaurantName = useRestaurantName()
   const { me } = useTeam()
   const getTarget = useNavTarget()
   const { pathname } = useLocation()
   const activeIndex = SIDEBAR_ITEMS.findIndex(({ to }) => to === pathname)
+  const fading = cn('transition-opacity duration-200', isCollapsed && 'opacity-0')
   return (
-    <aside className="sticky top-4 m-4 mr-0 hidden h-[calc(100dvh-2rem)] flex-col rounded-[2rem] bg-surface p-4 shadow-card lg:flex">
-      <Logo className="px-2 py-2" />
-      <nav aria-label="Principal" className="relative mt-8 grid gap-1">
+    <aside className="sticky top-4 z-20 m-4 mr-0 hidden h-[calc(100dvh-2rem)] flex-col rounded-[2rem] bg-surface p-4 shadow-card lg:flex">
+      <button
+        type="button"
+        onClick={onToggle}
+        aria-expanded={!isCollapsed}
+        aria-label="Menú lateral"
+        title={isCollapsed ? 'Expandir menú' : 'Contraer menú'}
+        className="absolute top-6.5 -right-4 grid size-8 place-items-center rounded-full bg-surface text-muted shadow-card transition hover:bg-brand hover:text-on-brand active:scale-95"
+      >
+        <ChevronLeft
+          aria-hidden
+          className={cn(
+            'size-4 transition-transform duration-300 ease-out',
+            isCollapsed && 'rotate-180',
+          )}
+        />
+      </button>
+      <div className="overflow-hidden whitespace-nowrap">
+        <Logo className="block w-max px-1.5 py-2" />
+      </div>
+      <nav aria-label="Principal" className="relative mt-8 grid grid-cols-1 gap-1">
         {/* Slides to the active link: each step is one link (3rem) plus the gap (0.25rem). */}
         {activeIndex >= 0 && (
           <span
@@ -111,7 +149,7 @@ function Sidebar() {
             end={to === '/'}
             className={({ isActive }) =>
               cn(
-                'group relative flex h-12 items-center gap-3 rounded-full px-4 font-semibold transition-colors duration-300',
+                'group relative flex h-12 items-center gap-3 rounded-full px-3.5 font-semibold transition-colors duration-300',
                 isActive ? 'text-on-brand' : 'text-muted hover:bg-sunken hover:text-ink',
               )
             }
@@ -119,29 +157,46 @@ function Sidebar() {
             <Icon
               aria-hidden
               weight="fill"
-              className="size-5 transition-transform duration-300 ease-out group-hover:scale-115 group-hover:-rotate-6 group-active:scale-95"
+              className="size-5 shrink-0 transition-transform duration-300 ease-out group-hover:scale-115 group-hover:-rotate-6 group-active:scale-95"
             />
-            <span className="transition-transform duration-300 ease-out group-hover:translate-x-0.5">
-              {label}
-            </span>
+            <span className={cn('min-w-0 overflow-hidden whitespace-nowrap', fading)}>{label}</span>
+            {isCollapsed && <Tooltip>{label}</Tooltip>}
           </NavLink>
         ))}
       </nav>
       {restaurantName && (
-        <div className="mt-auto flex items-center gap-3 rounded-3xl bg-sunken p-3">
+        <div
+          className={cn(
+            'group relative mt-auto flex items-center gap-3 bg-sunken transition-all duration-300 ease-out',
+            isCollapsed ? 'rounded-[1.25rem] p-1' : 'rounded-3xl p-3',
+          )}
+        >
           <span
             aria-hidden
             className="grid size-10 shrink-0 place-items-center rounded-2xl bg-surface font-bold shadow-card"
           >
             {restaurantName.charAt(0).toUpperCase()}
           </span>
-          <div className="min-w-0 text-sm">
+          <div className={cn('min-w-0 text-sm', fading)}>
             <p className="truncate font-semibold">{restaurantName}</p>
             {me && <p className="truncate text-muted">{fullName(me)}</p>}
           </div>
+          {isCollapsed && <Tooltip>{restaurantName}</Tooltip>}
         </div>
       )}
     </aside>
+  )
+}
+
+/** Names an icon of the collapsed sidebar on hover or keyboard focus. */
+function Tooltip({ children }: { children: string }) {
+  return (
+    <span
+      aria-hidden
+      className="pointer-events-none absolute top-1/2 left-full ml-6 -translate-x-1 -translate-y-1/2 rounded-full bg-ink px-3 py-1.5 text-sm font-semibold whitespace-nowrap text-surface opacity-0 transition duration-200 ease-out group-hover:translate-x-0 group-hover:opacity-100 group-focus-visible:translate-x-0 group-focus-visible:opacity-100"
+    >
+      {children}
+    </span>
   )
 }
 

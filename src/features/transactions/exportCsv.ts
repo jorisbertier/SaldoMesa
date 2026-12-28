@@ -1,4 +1,5 @@
-import { getCategory, getPaymentMethod, getPaymentStatus } from './catalog'
+import { getCategory, getPaymentMethod, getPaymentStatus, getTransportLabel } from './catalog'
+import { quantityToInput, UNITS } from './quantity'
 import type { Transaction } from './types'
 
 function escapeCell(value: string) {
@@ -17,8 +18,12 @@ export function toCsv(transactions: Transaction[], creatorOf: CreatorOf) {
     escapeCell(getCategory(item.category).label),
     escapeCell(getPaymentMethod(item.paymentMethod).label),
     escapeCell(getPaymentStatus(item.paymentStatus)?.label ?? ''),
+    quantityToInput(item.quantity),
+    escapeCell(UNITS.find(({ id }) => id === item.unit)?.singular ?? ''),
     escapeCell(item.customer),
-    escapeCell(item.yango),
+    escapeCell(item.supplier),
+    escapeCell(item.phone),
+    escapeCell(getTransportLabel(item)),
     escapeCell(item.plate),
     escapeCell(item.note),
     escapeCell(creatorOf(item)),
@@ -31,8 +36,12 @@ export function toCsv(transactions: Transaction[], creatorOf: CreatorOf) {
     'Categoría',
     'Método de pago',
     'Pago',
+    'Cantidad',
+    'Unidad',
     'Cliente',
-    'Yango',
+    'Proveedor',
+    'Teléfono',
+    'Transporte',
     'Placa',
     'Nota',
     'Registrado por',

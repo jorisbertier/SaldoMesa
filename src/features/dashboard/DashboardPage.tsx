@@ -157,6 +157,7 @@ export function DashboardPage() {
     const previous = wholePrevious.filter((item) => item.date <= comparison.cutoff)
     const elapsedDates = getElapsedDates(range, current)
     const expenses = expensesByCategory(current)
+    const income = current.filter((item) => item.type === 'income')
     // One day alone is not a chart: it is shown at the end of its last week.
     const chartDates = datesBetween(unit === 'day' ? addDays(date, -6) : range.from, range.to)
     return {
@@ -181,10 +182,8 @@ export function DashboardPage() {
       expenses:
         previous.length > 0 ? compareBreakdown(expenses, expensesByCategory(previous)) : expenses,
       hasComparison: previous.length > 0 && expenses.length > 0,
-      incomeByMethod: breakdown(
-        current.filter((item) => item.type === 'income'),
-        (item) => item.paymentMethod,
-      ),
+      incomeByCategory: breakdown(income, (item) => item.category),
+      incomeByMethod: breakdown(income, (item) => item.paymentMethod),
     }
   }, [transactions, unit, date])
 
@@ -263,7 +262,15 @@ export function DashboardPage() {
             elapsedDays={data.elapsedDays}
           />
         )}
-        <Card title="En qué se va el dinero" className="min-w-0">
+        <Card title="Reporte de ingresos" className="min-w-0">
+          <BreakdownList
+            items={data.incomeByMethod}
+            getLabel={(key) => getPaymentMethod(key as PaymentMethod).label}
+            color="income"
+            emptyText={texts.noIncome}
+          />
+        </Card>
+        <Card title="Reporte de gastos" className="min-w-0">
           <BreakdownList
             items={data.expenses}
             getLabel={(key) => getCategory(key).label}
@@ -276,15 +283,15 @@ export function DashboardPage() {
             </p>
           )}
         </Card>
-        <Card title="Cómo te pagan" className="min-w-0">
+        <Card title="Forma de venta" className="min-w-0">
           <BreakdownList
-            items={data.incomeByMethod}
-            getLabel={(key) => getPaymentMethod(key as PaymentMethod).label}
+            items={data.incomeByCategory}
+            getLabel={(key) => getCategory(key).label}
             color="income"
             emptyText={texts.noIncome}
           />
         </Card>
-        <section className="min-w-0">
+        <section className="min-w-0 lg:col-span-3">
           <header className="mb-3 flex min-h-8 items-center justify-between gap-3 px-2">
             <h2 className="text-lg font-bold tracking-tight">Últimos movimientos</h2>
             <Link

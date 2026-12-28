@@ -3,7 +3,8 @@ import { useAuthors, useTeam } from '@/features/team/TeamProvider'
 import { cn } from '@/lib/cn'
 import { boliviaTimeLabel, dayLabel } from '@/lib/dates'
 import { formatMoney } from '@/lib/money'
-import { getCategory, getPaymentMethod, getPaymentStatus } from './catalog'
+import { getCategory, getPaymentMethod, getPaymentStatus, getTransportLabel } from './catalog'
+import { formatQuantity } from './quantity'
 import { useTransactionEditor } from './TransactionEditorProvider'
 import type { Transaction } from './types'
 
@@ -21,9 +22,9 @@ export const TransactionRow = memo(function TransactionRow({
   const { members } = useTeam()
   const { creatorOf } = useAuthors()
   const { label, icon: Icon } = getCategory(transaction.category)
-  const status = getPaymentStatus(transaction.paymentStatus)
-  const StatusIcon = status?.icon
   const isIncome = transaction.type === 'income'
+  const status = isIncome ? getPaymentStatus(transaction.paymentStatus) : undefined
+  const StatusIcon = status?.icon
   const details = [
     showDate && dayLabel(transaction.date),
     // Working alone, the name would only be noise.
@@ -34,9 +35,12 @@ export const TransactionRow = memo(function TransactionRow({
   ].filter(Boolean)
   const createdAt = transaction.createdAt.toDate()
   const extras = [
-    { label: 'Cliente', value: transaction.customer },
-    { label: 'Yango', value: transaction.yango },
-    { label: 'Placa', value: transaction.plate },
+    { label: 'Cantidad', value: formatQuantity(transaction.quantity, transaction.unit) },
+    { label: 'Cliente', value: isIncome && transaction.customer },
+    { label: 'Proveedor', value: !isIncome && transaction.supplier },
+    { label: 'Teléfono', value: transaction.phone },
+    { label: 'Transporte', value: isIncome && getTransportLabel(transaction) },
+    { label: 'Placa', value: isIncome && transaction.plate },
   ].filter(({ value }) => value)
 
   return (

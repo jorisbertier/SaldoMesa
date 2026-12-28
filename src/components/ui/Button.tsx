@@ -6,6 +6,7 @@ const VARIANTS = {
   primary: 'bg-brand text-on-brand hover:bg-brand-hover',
   secondary: 'bg-surface text-ink shadow-card ring-1 ring-line hover:bg-sunken',
   ghost: 'text-muted hover:bg-sunken hover:text-ink',
+  expense: 'bg-expense text-white hover:bg-expense/90',
   danger: 'text-danger hover:bg-danger-soft',
 }
 

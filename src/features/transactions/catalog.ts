@@ -22,7 +22,7 @@ import {
   WrenchIcon,
   type Icon,
 } from '@phosphor-icons/react'
-import type { PaymentMethod, PaymentStatus, TransactionType } from './types'
+import type { PaymentMethod, PaymentStatus, Transaction, TransactionType, Transport } from './types'
 
 export interface CatalogItem<Id extends string = string> {
   id: Id
@@ -62,8 +62,14 @@ export const PAYMENT_METHODS: CatalogItem<PaymentMethod>[] = [
 ]
 
 export const PAYMENT_STATUSES: CatalogItem<PaymentStatus>[] = [
-  { id: 'paid', label: 'Ya pagó', icon: CheckCircleIcon },
-  { id: 'on_delivery', label: 'Pago contra entrega', icon: HandCoinsIcon },
+  { id: 'paid', label: 'Pago contado', icon: CheckCircleIcon },
+  { id: 'on_delivery', label: 'Cuenta por pagar', icon: HandCoinsIcon },
+]
+
+export const TRANSPORTS: { id: Transport; label: string }[] = [
+  { id: 'yango', label: 'Yango' },
+  { id: 'indriver', label: 'InDriver' },
+  { id: 'private', label: 'Particular' },
 ]
 
 const categoriesById = new Map(
@@ -78,6 +84,12 @@ export function getCategory(id: string): CatalogItem {
 /** Undefined for transactions saved without a status. */
 export function getPaymentStatus(id: PaymentStatus | '') {
   return PAYMENT_STATUSES.find((status) => status.id === id)
+}
+
+/** Empty when not given. Older transactions may add details about their Yango. */
+export function getTransportLabel({ transport, yango }: Pick<Transaction, 'transport' | 'yango'>) {
+  if (yango && (transport === '' || transport === 'yango')) return `Yango (${yango})`
+  return TRANSPORTS.find(({ id }) => id === transport)?.label ?? ''
 }
 
 export function getPaymentMethod(id: PaymentMethod) {

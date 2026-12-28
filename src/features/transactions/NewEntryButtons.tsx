@@ -8,7 +8,7 @@ export function NewEntryButtons({ className }: { className?: string }) {
   const { openNew } = useTransactionEditor()
   return (
     <div className={cn('flex gap-2', className)}>
-      <Button variant="secondary" className="flex-1" onClick={() => openNew('expense')}>
+      <Button variant="expense" className="flex-1" onClick={() => openNew('expense')}>
         <ArrowUpRight aria-hidden className="size-5" />
         Egreso
       </Button>
